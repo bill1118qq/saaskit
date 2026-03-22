@@ -19,13 +19,13 @@ export default function LandingPage() {
   const features = [
     {
       icon: Rocket,
-      title: "Next.js 14 App Router",
+      title: "Next.js 15 App Router",
       description: "Built with the latest Next.js features including Server Components, streaming, and optimized performance.",
     },
     {
       icon: Lock,
       title: "Authentication",
-      description: "Complete auth system with NextAuth.js, OAuth providers (Google, GitHub), and email/password support.",
+      description: "Complete auth system with email/password login, session management, and ready for OAuth providers.",
     },
     {
       icon: CreditCard,

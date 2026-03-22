@@ -1,31 +1,31 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Settings, Menu, X, LogOut } from "lucide-react";
+import { LayoutDashboard, Settings, CreditCard, Key, Menu, X, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSession } from "next-auth/react";
-import { signOut } from "next-auth/react";
+import { useAuth } from "@/lib/auth-context";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Settings", href: "/settings", icon: Settings },
+  { name: "Billing", href: "/billing", icon: CreditCard },
+  { name: "API Keys", href: "/settings/api-keys", icon: Key },
 ];
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const router = useRouter();
+  const { user, signOut } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Close mobile menu on route change
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
 
-  // Handle responsive collapse
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
@@ -40,9 +40,13 @@ export default function DashboardSidebar() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const handleSignOut = () => {
+    signOut();
+    router.push("/");
+  };
+
   return (
     <>
-      {/* Mobile overlay */}
       {isMobileOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/50 md:hidden"
@@ -50,7 +54,6 @@ export default function DashboardSidebar() {
         />
       )}
 
-      {/* Mobile toggle button */}
       <button
         onClick={() => setIsMobileOpen(!isMobileOpen)}
         className="fixed left-4 top-4 z-50 rounded-md bg-primary p-2 text-primary-foreground shadow-md md:hidden"
@@ -63,7 +66,6 @@ export default function DashboardSidebar() {
         )}
       </button>
 
-      {/* Sidebar */}
       <aside
         className={cn(
           "fixed left-0 top-0 z-40 flex h-screen flex-col border-r bg-background transition-all duration-300",
@@ -74,7 +76,6 @@ export default function DashboardSidebar() {
           isCollapsed && "md:w-16"
         )}
       >
-        {/* Logo */}
         <div className="flex h-16 items-center justify-center border-b">
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
@@ -86,21 +87,20 @@ export default function DashboardSidebar() {
           </Link>
         </div>
 
-        {/* User info */}
         <div className="border-b p-4">
           {!isCollapsed ? (
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                 <span className="text-sm font-medium text-primary">
-                  {session?.user?.name?.charAt(0).toUpperCase() || "U"}
+                  {user?.name?.charAt(0).toUpperCase() || "U"}
                 </span>
               </div>
               <div className="flex-1 overflow-hidden">
                 <p className="truncate text-sm font-medium">
-                  {session?.user?.name || "User"}
+                  {user?.name || "User"}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {session?.user?.email || "user@example.com"}
+                  {user?.email || "user@example.com"}
                 </p>
               </div>
             </div>
@@ -108,14 +108,13 @@ export default function DashboardSidebar() {
             <div className="flex justify-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                 <span className="text-sm font-medium text-primary">
-                  {session?.user?.name?.charAt(0).toUpperCase() || "U"}
+                  {user?.name?.charAt(0).toUpperCase() || "U"}
                 </span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 overflow-y-auto p-4">
           <ul className="space-y-2">
             {navigation.map((item) => {
@@ -142,7 +141,6 @@ export default function DashboardSidebar() {
           </ul>
         </nav>
 
-        {/* Collapse toggle & Sign out */}
         <div className="border-t p-4">
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
@@ -162,7 +160,7 @@ export default function DashboardSidebar() {
           <Button
             variant="ghost"
             className="w-full justify-start gap-3"
-            onClick={() => signOut({ callbackUrl: "/" })}
+            onClick={handleSignOut}
           >
             <LogOut className="h-5 w-5 shrink-0" />
             {!isCollapsed && <span>Sign out</span>}

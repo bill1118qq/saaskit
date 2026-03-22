@@ -1,34 +1,32 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { useState } from "react"
-import { useSession, signOut } from "next-auth/react"
-import { useTheme } from "next-themes"
-import { Button } from "@/components/ui/button"
-import { Menu, X, Moon, Sun, LogOut, LogIn } from "lucide-react"
+import Link from "next/link";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { useTheme } from "next-themes";
+import { Button } from "@/components/ui/button";
+import { Menu, X, Moon, Sun, LogOut, LogIn } from "lucide-react";
 
 export function Navbar() {
-  const { data: session, status } = useSession()
-  const { theme, setTheme } = useTheme()
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const { user, status, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark")
-  }
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
 
-  const handleSignOut = async () => {
-    await signOut({ callbackUrl: "/" })
-  }
+  const handleSignOut = () => {
+    signOut();
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        {/* Logo */}
         <Link href="/" className="flex items-center space-x-2">
           <span className="text-xl font-bold">SaaSKit</span>
         </Link>
 
-        {/* Desktop Navigation */}
         <div className="hidden md:flex md:items-center md:space-x-6">
           <Link
             href="/features"
@@ -42,6 +40,12 @@ export function Navbar() {
           >
             Pricing
           </Link>
+          <Link
+            href="/docs"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Docs
+          </Link>
           {status === "authenticated" && (
             <Link
               href="/dashboard"
@@ -52,9 +56,7 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Desktop Right Side */}
         <div className="hidden md:flex md:items-center md:space-x-4">
-          {/* Theme Toggle */}
           <Button
             variant="ghost"
             size="icon"
@@ -65,14 +67,11 @@ export function Navbar() {
             <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
           </Button>
 
-          {/* Auth Buttons */}
           {status === "authenticated" ? (
             <>
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-muted-foreground">
-                  {session.user?.name || "User"}
-                </span>
-              </div>
+              <span className="text-sm text-muted-foreground">
+                {user?.name || "User"}
+              </span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -102,7 +101,6 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
         <div className="flex items-center space-x-2 md:hidden">
           <Button
             variant="ghost"
@@ -128,7 +126,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {isMobileMenuOpen && (
         <div className="border-t md:hidden">
           <div className="container mx-auto space-y-4 px-4 py-4">
@@ -146,6 +143,13 @@ export function Navbar() {
             >
               Pricing
             </Link>
+            <Link
+              href="/docs"
+              className="block text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              Docs
+            </Link>
             {status === "authenticated" && (
               <Link
                 href="/dashboard"
@@ -158,7 +162,7 @@ export function Navbar() {
             <div className="flex items-center justify-between pt-4">
               {status === "authenticated" && (
                 <span className="text-sm text-muted-foreground">
-                  {session.user?.name || "User"}
+                  {user?.name || "User"}
                 </span>
               )}
               {status === "authenticated" ? (
@@ -166,8 +170,8 @@ export function Navbar() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    handleSignOut()
-                    setIsMobileMenuOpen(false)
+                    handleSignOut();
+                    setIsMobileMenuOpen(false);
                   }}
                   className="gap-2"
                 >
@@ -202,5 +206,5 @@ export function Navbar() {
         </div>
       )}
     </nav>
-  )
+  );
 }

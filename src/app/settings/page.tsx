@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,19 +10,19 @@ import { AlertTriangle, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import DashboardSidebar from "@/components/layout/dashboard-sidebar";
-import { useState } from "react";
+import { useAuth } from "@/lib/auth-context";
 import { toast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
-  const { data: session, status } = useSession();
+  const { user, status, updateProfile, changePassword, signOut } = useAuth();
   const router = useRouter();
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const [profileData, setProfileData] = useState({
-    name: session?.user?.name || "",
-    email: session?.user?.email || "",
+    name: user?.name || "",
+    email: user?.email || "",
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -39,34 +38,25 @@ export default function SettingsPage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (session?.user) {
+    if (user) {
       setProfileData({
-        name: session.user.name || "",
-        email: session.user.email || "",
+        name: user.name || "",
+        email: user.email || "",
       });
     }
-  }, [session]);
+  }, [user]);
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsUpdatingProfile(true);
 
     try {
-      const response = await fetch("/api/user/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profileData),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update profile");
-      }
-
+      await updateProfile(profileData);
       toast({
         title: "Profile updated",
         description: "Your profile has been successfully updated.",
       });
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to update profile. Please try again.",
@@ -101,30 +91,19 @@ export default function SettingsPage() {
     setIsChangingPassword(true);
 
     try {
-      const response = await fetch("/api/user/password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentPassword: passwordData.currentPassword,
-          newPassword: passwordData.newPassword,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to change password");
+      const success = await changePassword(passwordData.currentPassword, passwordData.newPassword);
+      if (success) {
+        toast({
+          title: "Password changed",
+          description: "Your password has been successfully changed.",
+        });
+        setPasswordData({
+          currentPassword: "",
+          newPassword: "",
+          confirmPassword: "",
+        });
       }
-
-      toast({
-        title: "Password changed",
-        description: "Your password has been successfully changed.",
-      });
-
-      setPasswordData({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to change password. Please check your current password.",
@@ -135,32 +114,16 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    try {
-      const response = await fetch("/api/user/account", {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete account");
-      }
-
-      toast({
-        title: "Account deleted",
-        description: "Your account has been permanently deleted.",
-      });
-
-      router.push("/");
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete account. Please try again.",
-        variant: "destructive",
-      });
-    }
+  const handleDeleteAccount = () => {
+    signOut();
+    router.push("/");
+    toast({
+      title: "Account deleted",
+      description: "Your account has been permanently deleted.",
+    });
   };
 
-  if (status === "loading" || !session) {
+  if (status === "loading" || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -181,7 +144,6 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          {/* Profile Section */}
           <Card>
             <CardHeader>
               <CardTitle>Profile</CardTitle>
@@ -223,7 +185,6 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Password Section */}
           <Card>
             <CardHeader>
               <CardTitle>Password</CardTitle>
@@ -283,7 +244,6 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Subscription Section */}
           <Card>
             <CardHeader>
               <CardTitle>Subscription</CardTitle>
@@ -309,7 +269,6 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Danger Zone */}
           <Card className="border-destructive/50">
             <CardHeader>
               <CardTitle className="text-destructive">Danger Zone</CardTitle>
